@@ -1,0 +1,31 @@
+From: Jane <jane@example.com>
+To: support@example.com
+Subject: Attachment
+Content-Type: multipart/mixed; boundary="boundary"
+
+--boundary
+Content-Type: text/plain; charset=utf-8
+
+Hello
+
+See attachment.
+
+--boundary
+Content-Type: image/png; name="receipt.png"
+Content-Disposition: attachment; filename="receipt.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==
+--boundary
+Content-Type: image/png; name="spoof.png"
+Content-Disposition: attachment; filename="spoof.png"
+Content-Transfer-Encoding: base64
+
+bm90IGFjdHVhbGx5IGFuIGltYWdl
+--boundary
+Content-Type: text/plain; name="order.txt"
+Content-Disposition: attachment; filename="order.txt"
+Content-Transfer-Encoding: base64
+
+T3JkZXIgZGV0YWlscw==
+--boundary--

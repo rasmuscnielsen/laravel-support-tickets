@@ -1,0 +1,69 @@
+<svg width="760" height="220" viewBox="0 0 760 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Support Tickets — Email-based support tickets for Laravel">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="760" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#042f2e"/>
+      <stop offset="0.55" stop-color="#115e59"/>
+      <stop offset="1" stop-color="#042f2e"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="150" x2="0" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0.14"/>
+    </linearGradient>
+    <radialGradient id="buoyGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fb923c" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="banner">
+      <rect x="4" y="4" width="752" height="212" rx="26"/>
+    </clipPath>
+  </defs>
+
+  <!-- deep calm sea -->
+  <rect x="4" y="4" width="752" height="212" rx="26" fill="url(#sea)"/>
+  <g clip-path="url(#banner)">
+    <rect x="4" y="120" width="752" height="100" fill="url(#shine)"/>
+    <!-- gentle waves -->
+    <path d="M420 196 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#5eead4" stroke-opacity="0.25" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M460 208 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#5eead4" stroke-opacity="0.15" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <rect x="4.5" y="4.5" width="751" height="211" rx="25.5" stroke="#ffffff" stroke-opacity="0.10"/>
+
+  <!-- faint stars / spray -->
+  <g fill="#ffffff">
+    <circle cx="92"  cy="42"  r="1.4" opacity="0.55"/>
+    <circle cx="196" cy="30"  r="1.2" opacity="0.4"/>
+    <circle cx="300" cy="48"  r="1.3" opacity="0.5"/>
+    <circle cx="392" cy="28"  r="1.2" opacity="0.4"/>
+    <circle cx="486" cy="40"  r="1.4" opacity="0.55"/>
+    <circle cx="716" cy="128" r="1.2" opacity="0.4"/>
+    <circle cx="54"  cy="88"  r="1.2" opacity="0.4"/>
+    <path d="M540 60 l1.4 4 4 1.4 -4 1.4 -1.4 4 -1.4 -4 -4 -1.4 4 -1.4 Z" opacity="0.6"/>
+    <path d="M700 70 l1.2 3.4 3.4 1.2 -3.4 1.2 -1.2 3.4 -1.2 -3.4 -3.4 -1.2 3.4 -1.2 Z" opacity="0.5"/>
+  </g>
+
+  <!-- life buoy -->
+  <circle cx="620" cy="96" r="80" fill="url(#buoyGlow)"/>
+  <g transform="translate(620 96)">
+    <!-- rope ring -->
+    <circle r="52" stroke="#99f6e4" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="3 7" fill="none"/>
+    <!-- buoy body -->
+    <circle r="42" stroke="#fef3c7" stroke-width="17" fill="none"/>
+    <!-- orange quadrants -->
+    <circle r="42" stroke="#fb923c" stroke-width="17" fill="none" stroke-dasharray="33 33" stroke-dashoffset="16.5"/>
+    <!-- rims -->
+    <circle r="51" stroke="#0f766e" stroke-width="2.5" fill="none"/>
+    <circle r="33" stroke="#0f766e" stroke-width="2.5" fill="none"/>
+  </g>
+
+  <!-- envelope sailing in for rescue -->
+  <path d="M416 190 C 468 188, 516 170, 556 138" stroke="#5eead4" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="1 9" stroke-linecap="round" fill="none"/>
+  <g transform="translate(556 138) rotate(-24)">
+    <rect x="0" y="-9" width="30" height="21" rx="3" fill="#ccfbf1"/>
+    <path d="M1.5 -7 L15 4 L28.5 -7" stroke="#0f766e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="64" y="106" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-1.5" fill="#ffffff">Support Tickets</text>
+  <text x="66" y="144" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="500" fill="#99f6e4">Email-based support tickets for Laravel.</text>
+  <text x="66" y="172" font-family="ui-sans-serif, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="500" fill="#fcd9b6">Inbox in. Threaded replies out.</text>
+</svg>
