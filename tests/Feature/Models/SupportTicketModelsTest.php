@@ -14,6 +14,7 @@ use Rasmuscnielsen\LaravelSupportTickets\Models\MessageContent;
 use Rasmuscnielsen\LaravelSupportTickets\Models\Ticket;
 use Rasmuscnielsen\LaravelSupportTickets\Models\TicketEvent;
 use Tests\Fixtures\AppMessageType;
+use Tests\Fixtures\AppTicketEventType;
 use Tests\Fixtures\SupportTicketFixtures as SupportTickets;
 
 it('offers a clean model api for tickets, messages, events, and embeddings', function () {
@@ -130,3 +131,14 @@ it('rejects message types missing from the configured enum', function () {
         'type' => 'WhatsApp',
     ]);
 })->throws(ValueError::class);
+
+it('records and casts ticket events with the configured application enum', function () {
+    config()->set('support-tickets.enums.ticket_event_type', AppTicketEventType::class);
+
+    $ticket = SupportTickets::ticket(SupportTickets::inbox());
+    $ticket->recordEvent(AppTicketEventType::Escalated, ['to' => 'tier 2']);
+    $ticket->recordEvent(TicketEventType::PriorityChanged);
+
+    expect($ticket->events()->oldest('id')->pluck('type')->all())
+        ->toBe([AppTicketEventType::Escalated, AppTicketEventType::PriorityChanged]);
+});

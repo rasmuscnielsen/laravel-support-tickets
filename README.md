@@ -444,6 +444,8 @@ enum AppMessageType: string
 
 So storing chat messages on a ticket works today. What the package does *not* yet ship is the machinery for other channels: ingest, threading, and the reply path are email-specific. A new channel means bringing your own ingest and send path, with the data model ready to receive it.
 
+Ticket events work the same way: point `enums.ticket_event_type` at your own enum to record events of your own through `$ticket->recordEvent()`. It must include every case of the package's `TicketEventType`.
+
 ## Translations
 
 Outgoing quote attributions ("On {date}, {sender} wrote:") ship in English and Danish. Publish and adjust, or add your locale:
