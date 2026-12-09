@@ -2,6 +2,7 @@
 
 namespace Rasmuscnielsen\LaravelSupportTickets\Models;
 
+use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Arr;
-use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketEventType;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketPriority;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketStatus;
 
@@ -101,7 +101,7 @@ class Ticket extends Model
         ]);
     }
 
-    public function recordEvent(TicketEventType $type, array $properties = [], ?Model $actor = null): TicketEvent
+    public function recordEvent(BackedEnum $type, array $properties = [], ?Model $actor = null): TicketEvent
     {
         $messageId = Arr::pull($properties, 'message_id');
         $actorType = Arr::pull($properties, 'actor_type');

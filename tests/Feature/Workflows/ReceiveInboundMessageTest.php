@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Laravel\Ai\Embeddings;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\EmbeddingChunkType;
@@ -249,4 +250,59 @@ it('scrubs invalid utf8 before storing inbox messages', function () {
         ->and(mb_check_encoding($message->mail_from[0]['name'], 'UTF-8'))->toBeTrue()
         ->and(mb_check_encoding($message->mail_raw_mime, 'UTF-8'))->toBeTrue()
         ->and(mb_check_encoding($message->content->text, 'UTF-8'))->toBeTrue();
+});
+
+it('ingests messages with subjects longer than 255 characters', function () {
+    $subject = 'Why has my order not shipped yet? '.str_repeat('I have been waiting for a whole week. ', 12);
+
+    $message = app(ReceiveInboundMessage::class)->handle(SupportTickets::inbox(), [
+        'mail_message_id' => '<long-subject@example.com>',
+        'subject' => $subject,
+        'mail_from' => [['address' => 'anna@example.com']],
+        'mail_to' => [['address' => 'support@example.com']],
+        'text' => 'Where is my order?',
+        'mail_folder' => 'INBOX',
+        'mail_uid' => '789',
+    ]);
+
+    expect(mb_strlen($subject))->toBeGreaterThan(255)
+        ->and($message->subject)->toBe($subject)
+        ->and($message->ticket->subject)->toBe($subject)
+        ->and($message->thread_key)->toBe(Str::of($subject)->lower()->squish()->value());
+});
+
+it('treats mail claiming to be from the inbox address as inbound unless Google authenticated it', function (string $dmarc, MessageDirection $expected) {
+    Event::fake([InboundMessageReceived::class]);
+
+    $message = app(ReceiveInboundMessage::class)->handle(SupportTickets::inbox(), [
+        'mail_message_id' => "<own-address-{$dmarc}@example.com>",
+        'subject' => 'Please change my bank account',
+        'mail_from' => [['address' => 'support@example.com', 'name' => 'Support']],
+        'mail_to' => [['address' => 'support@example.com']],
+        'text' => 'Send the payout to DK12 3456.',
+        'mail_raw_mime' => "Authentication-Results: mx.google.com; spf=softfail smtp.mailfrom=example.com; dmarc={$dmarc} header.from=example.com\r\nFrom: Support <support@example.com>\r\n\r\nSend the payout to DK12 3456.",
+        'mail_folder' => 'INBOX',
+        'mail_uid' => "own-{$dmarc}",
+    ]);
+
+    expect($message->direction)->toBe($expected);
+})->with([
+    'spoofed' => ['fail', MessageDirection::Inbound],
+    'authenticated' => ['pass', MessageDirection::Outbound],
+]);
+
+it('ingests messages whose thread key is too long for a btree index', function () {
+    $subject = collect(range(1, 65))->map(fn (int $i) => hash('sha256', (string) $i))->implode(' ');
+
+    $message = app(ReceiveInboundMessage::class)->handle(SupportTickets::inbox(), [
+        'mail_message_id' => '<huge-subject@example.com>',
+        'subject' => $subject,
+        'mail_from' => [['address' => 'anna@example.com']],
+        'mail_to' => [['address' => 'support@example.com']],
+        'text' => 'Hello',
+        'mail_folder' => 'INBOX',
+        'mail_uid' => '790',
+    ]);
+
+    expect(strlen($message->thread_key))->toBeGreaterThan(2704);
 });
