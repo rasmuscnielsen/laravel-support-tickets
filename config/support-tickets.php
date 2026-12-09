@@ -1,6 +1,7 @@
 <?php
 
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageType;
+use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketEventType;
 use Rasmuscnielsen\LaravelSupportTickets\Events\InboundMessageReceived;
 use Rasmuscnielsen\LaravelSupportTickets\Events\OutboundMessageSent;
 use Rasmuscnielsen\LaravelSupportTickets\Listeners\VectorizeLifecycleMessage;
@@ -20,9 +21,12 @@ return [
      * Package enums that may be swapped for application-defined ones.
      * A replacement for message_type must be a backed enum including
      * the 'Email' and 'Note' values the package's behavior relies on.
+     * A replacement for ticket_event_type must include every case of
+     * the package's TicketEventType.
      */
     'enums' => [
         'message_type' => MessageType::class,
+        'ticket_event_type' => TicketEventType::class,
     ],
 
     /*

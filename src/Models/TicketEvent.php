@@ -5,7 +5,7 @@ namespace Rasmuscnielsen\LaravelSupportTickets\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketEventType;
+use Rasmuscnielsen\LaravelSupportTickets\Casts\TicketEventTypeCast;
 
 class TicketEvent extends Model
 {
@@ -20,7 +20,7 @@ class TicketEvent extends Model
         return [
             'occurred_at' => 'datetime',
             'properties' => 'array',
-            'type' => TicketEventType::class,
+            'type' => TicketEventTypeCast::class,
         ];
     }
 
