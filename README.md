@@ -198,6 +198,8 @@ Inbox::create([
 ]);
 ```
 
+Mail that claims to come from one of the inbox's own sender addresses is imported as outbound, since it is usually your own sent mail. A forged copy from outside is imported as inbound instead when the receiving server reports that nothing authenticated its From domain. The package reads that verdict from the topmost `Authentication-Results` header, but only when it was written by a server listed in `sender_authentication.trusted_servers` (Google's `mx.google.com` by default; add your provider's authserv-id). `$message->senderAuthentication()` exposes the same verdict, for example to warn agents about a possibly spoofed sender.
+
 ## Replying to tickets
 
 Compose or update a draft with `UpsertTicketDraft`. It builds the outgoing content (your text, the resolved agent signature, and a quoted trail of the parent message) in both HTML and plain text:

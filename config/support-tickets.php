@@ -26,6 +26,17 @@ return [
     ],
 
     /*
+     * Mail claiming to come from an inbox's own sender address is treated
+     * as inbound when the topmost Authentication-Results header, written
+     * by one of these receiving servers (its authserv-id), reports that
+     * nothing authenticated the From domain. Headers from any other
+     * server are ignored, since senders can write their own.
+     */
+    'sender_authentication' => [
+        'trusted_servers' => ['mx.google.com'],
+    ],
+
+    /*
      * Named bundles of sender identity, inbound IMAP settings, and
      * outbound mailer. Each Inbox row points at a profile via its
      * `profile` column. IMAP mailboxes are defined in config/imap.php
