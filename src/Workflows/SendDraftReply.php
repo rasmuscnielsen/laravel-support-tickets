@@ -18,7 +18,7 @@ use Throwable;
 
 class SendDraftReply
 {
-    public function handle(Message $draft): Message
+    public function handle(Message $draft, bool $retryOnFailure = true): Message
     {
         $draft->loadMissing(['attachments', 'inbox', 'parent.content', 'ticket', 'content']);
 
@@ -49,7 +49,9 @@ class SendDraftReply
                 ->bcc(collect($draft->mail_bcc)->pluck('address')->filter()->all())
                 ->send(new TicketReplyMail($draft->fresh(['attachments', 'inbox', 'content']), $messageId, $content['full_html'], $content['full_text']));
         } catch (Throwable $e) {
-            $draft->forceFill(['status' => MessageStatus::FailedSending])->save();
+            if ($retryOnFailure) {
+                $draft->forceFill(['status' => MessageStatus::FailedSending])->save();
+            }
 
             throw $e;
         }

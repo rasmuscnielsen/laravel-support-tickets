@@ -103,7 +103,10 @@ it('translates generated quote attribution through package translations', functi
 
     $content = app(BuildOutgoingDraftMessageContent::class)->handle($draft, null);
 
-    expect($content->sentText)->toContain('On 09/05/2026 10.00, Jane wrote:');
+    expect($content->sentText)->toContain('On 09/05/2026 10.00, Jane wrote:')
+        ->and($content->sentHtml)
+        ->toContain('On 09/05/2026 10.00, Jane wrote:')
+        ->toContain('Original question');
 });
 
 it('formats the quote attribution date using the configured format', function () {

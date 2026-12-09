@@ -27,11 +27,12 @@ class UpsertTicketDraft
     {
         $this->validateParent($ticket, $parentMessage);
 
-        if ($draft) {
-            $this->validateDraft($ticket, $draft);
-        }
-
         return DB::connection($ticket->getConnectionName())->transaction(function () use ($ticket, $parentMessage, $text, $html, $attributes, $draft): Message {
+            if ($draft) {
+                $draft = Message::lockForUpdate()->findOrFail($draft->id);
+                $this->validateDraft($ticket, $draft);
+            }
+
             $draft = $draft
                 ? $this->updateDraft($ticket, $draft, $parentMessage, $attributes)
                 : $this->createDraft($ticket, $parentMessage, $attributes);
