@@ -24,7 +24,7 @@ It is a **headless** package: models, actions, workflows, jobs, commands, and ev
 ## Requirements
 
 - PHP 8.3+, Laravel 12+
-- Any database Laravel supports (MySQL, PostgreSQL, MariaDB, SQLite), with one exception: the [AI similarity search](#ai-similarity-search) feature needs a **PostgreSQL** connection with the [pgvector](https://github.com/pgvector/pgvector) extension. Everything else works normally; only similarity search is off the table. The ticket tables can also live on a dedicated Postgres connection (see `database_connection` below) while your app's primary database stays MySQL.
+- Any database Laravel supports (MySQL, PostgreSQL, MariaDB, SQLite), with one exception: the [AI similarity search](#ai-similarity-search) feature needs a **PostgreSQL** connection with the [pgvector](https://github.com/pgvector/pgvector) extension. Everything else works normally; only similarity search is off the table. The ticket tables can also live on a dedicated Postgres connection (see the `database_connection` option) while your app's primary database stays MySQL.
 
 ## Installation
 
@@ -108,77 +108,7 @@ $ticket->events;                               // audit trail
 
 ## Configuration
 
-The published `config/support-tickets.php` at a glance:
-
-```php
-return [
-    // Connection for all package tables (null = your default connection).
-    'database_connection' => env('SUPPORT_TICKETS_DB_CONNECTION'),
-
-    // Enum for Message::$type; swap in your own to add channels.
-    'enums' => ['message_type' => MessageType::class],
-
-    // Named bundles of sender identity, inbound IMAP settings and outbound mailer.
-    'profiles' => [
-        'default' => [
-            'sender' => [
-                'address' => env('SUPPORT_TICKETS_SENDER_ADDRESS'),
-                'name' => env('SUPPORT_TICKETS_SENDER_NAME'),
-            ],
-            'inbound' => [
-                'driver' => 'imap',
-                'imap_mailbox' => env('SUPPORT_TICKETS_INBOUND_IMAP_MAILBOX', 'default'),
-                'folders' => [
-                    'all' => env('SUPPORT_TICKETS_INBOUND_FOLDER_ALL', 'INBOX'),
-                    'drafts' => env('SUPPORT_TICKETS_INBOUND_FOLDER_DRAFTS', 'Drafts'),
-                ],
-            ],
-            'outbound' => [
-                'driver' => 'mail',
-                'mailer' => env('SUPPORT_TICKETS_OUTBOUND_MAILER'),
-            ],
-        ],
-    ],
-
-    // Storage and limits for message attachments.
-    'attachments' => [
-        'disk' => env('SUPPORT_TICKETS_ATTACHMENTS_DISK', 'local'),
-        'max_bytes' => env('SUPPORT_TICKETS_ATTACHMENTS_MAX_BYTES', 5 * 1024 * 1024),
-        'allowed_mime_types' => [/* images */],
-        'inbound_allowed_mime_types' => [/* images, pdf, office documents, ... */],
-        'outbound_allowed_mime_types' => [/* images, pdf, office documents, ... */],
-        'outbound_max_files' => env('SUPPORT_TICKETS_OUTBOUND_ATTACHMENTS_MAX_FILES', 5),
-    ],
-
-    // Composition of outgoing replies.
-    'replies' => [
-        'signature_resolver' => NullTicketReplySignatureResolver::class,
-        'quote_attribution_date_format' => env('SUPPORT_TICKETS_QUOTE_ATTRIBUTION_DATE_FORMAT', 'd/m/Y H.i'),
-    ],
-
-    // Close tickets that stay resolved, via the scheduled command.
-    'auto_close_resolved_tickets' => [
-        'enabled' => env('SUPPORT_TICKETS_AUTO_CLOSE_RESOLVED_TICKETS_ENABLED', true),
-        'after_days' => env('SUPPORT_TICKETS_AUTO_CLOSE_RESOLVED_TICKETS_AFTER_DAYS', 7),
-    ],
-
-    // Listeners wired to the package's lifecycle events at boot.
-    'listeners' => [
-        InboundMessageReceived::class => [VectorizeLifecycleMessage::class],
-        OutboundMessageSent::class => [VectorizeLifecycleMessage::class],
-    ],
-
-    // Ticket conversation embeddings for similarity search (Postgres + pgvector).
-    'vectorization' => [
-        'enabled' => env('SUPPORT_TICKETS_VECTORIZATION_ENABLED', false),
-        'provider' => env('SUPPORT_TICKETS_VECTORIZATION_PROVIDER'),
-        'model' => env('SUPPORT_TICKETS_VECTORIZATION_MODEL'),
-        'redactor' => BasicContentRedactor::class,
-    ],
-];
-```
-
-Most keys speak for themselves. The ones with more going on each have a section below: [Signatures](#signatures), [Events](#events) for the listener map, and [AI similarity search](#ai-similarity-search) for the redactor and vectorization.
+Every option lives in the published `config/support-tickets.php`, documented in place. The ones with more going on get a section below: [profiles and inboxes](#profiles-and-inboxes), [signatures](#signatures), [events](#events), and [AI similarity search](#ai-similarity-search).
 
 ### Profiles and inboxes
 
@@ -198,7 +128,7 @@ Inbox::create([
 ]);
 ```
 
-Mail that claims to come from one of the inbox's own sender addresses is imported as outbound, since it is usually your own sent mail. A forged copy from outside is imported as inbound instead when the receiving server reports that nothing authenticated its From domain. The package reads that verdict from the topmost `Authentication-Results` header, but only when it was written by a server listed in `sender_authentication.trusted_servers` (Google's `mx.google.com` by default; add your provider's authserv-id). `$message->senderAuthentication()` exposes the same verdict, for example to warn agents about a possibly spoofed sender.
+Mail from an inbox's own address is imported as outbound, unless the receiving server reports that the sender failed authentication. Gmail's verdict is trusted out of the box; on another provider, add its server to `sender_authentication.trusted_servers`.
 
 ## Replying to tickets
 
@@ -218,7 +148,7 @@ $draft = app(UpsertTicketDraft::class)->handle(
 SendDraft::dispatch($draft);
 ```
 
-Sending is **idempotent**: the draft gets a stable `Message-ID` before the mailer is invoked, so a retried job can't double-send. Failures mark the draft `FailedSending` and rethrow. To send at most once instead, for example after a person approved the exact draft, call `SendDraftReply::handle($draft, retryOnFailure: false)`: a failed send then stays `Sending` rather than becoming retryable.
+Sending is **idempotent**: the draft gets a stable `Message-ID` before the mailer is invoked, so a retried job can't double-send. Failures mark the draft `FailedSending` and rethrow.
 
 To schedule a reply instead of sending immediately, mark the draft `Scheduled` with a send time (pass `status` and `scheduled_send_at` via the `attributes` argument, or set them on the draft). The `support-tickets:drafts:send-scheduled` command queues due drafts, and holds any draft whose ticket has received a newer customer message in the meantime, so you never fire a stale scheduled reply.
 
@@ -287,6 +217,8 @@ app(MarkTicketAsSpam::class)->handle($ticket, actor: $user);
 ```
 
 Statuses flow `New → Open → Resolved → Closed` (plus `Spam`). Resolved tickets are auto-closed by the scheduled command after `auto_close_resolved_tickets.after_days`. A new inbound customer message flips an open or resolved ticket back to `New`, while closed and spam tickets stay put.
+
+To record events of your own, point `enums.ticket_event_type` at an enum that adds them to the package's cases, and call `$ticket->recordEvent()`.
 
 ## AI similarity search
 
@@ -443,8 +375,6 @@ enum AppMessageType: string
 ```
 
 So storing chat messages on a ticket works today. What the package does *not* yet ship is the machinery for other channels: ingest, threading, and the reply path are email-specific. A new channel means bringing your own ingest and send path, with the data model ready to receive it.
-
-Ticket events work the same way: point `enums.ticket_event_type` at your own enum to record events of your own through `$ticket->recordEvent()`. It must include every case of the package's `TicketEventType`.
 
 ## Translations
 
