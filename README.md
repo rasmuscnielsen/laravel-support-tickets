@@ -218,7 +218,7 @@ $draft = app(UpsertTicketDraft::class)->handle(
 SendDraft::dispatch($draft);
 ```
 
-Sending is **idempotent**: the draft gets a stable `Message-ID` before the mailer is invoked, so a retried job can't double-send. Failures mark the draft `FailedSending` and rethrow.
+Sending is **idempotent**: the draft gets a stable `Message-ID` before the mailer is invoked, so a retried job can't double-send. Failures mark the draft `FailedSending` and rethrow. To send at most once instead, for example after a person approved the exact draft, call `SendDraftReply::handle($draft, retryOnFailure: false)`: a failed send then stays `Sending` rather than becoming retryable.
 
 To schedule a reply instead of sending immediately, mark the draft `Scheduled` with a send time (pass `status` and `scheduled_send_at` via the `attributes` argument, or set them on the draft). The `support-tickets:drafts:send-scheduled` command queues due drafts, and holds any draft whose ticket has received a newer customer message in the meantime, so you never fire a stale scheduled reply.
 

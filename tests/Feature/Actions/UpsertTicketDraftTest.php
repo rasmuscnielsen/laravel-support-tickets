@@ -142,3 +142,16 @@ it('refreshes draft sender from the inbox profile when updating drafts', functio
     expect($savedDraftSender)->toEqual([['address' => 'support@example.com', 'name' => 'Example Support']])
         ->and($updated->mail_from)->toEqual([['address' => 'updated-support@example.com', 'name' => 'Updated Support']]);
 });
+
+it('updates the draft instance it was given', function () {
+    $ticket = SupportTickets::ticket(SupportTickets::inbox());
+    $parent = SupportTickets::message($ticket);
+    $draft = app(UpsertTicketDraft::class)->handle($ticket, $parent, 'First', null);
+    Message::query()->whereKey($draft->id)->update(['status' => MessageStatus::Scheduled->value]);
+
+    $updated = app(UpsertTicketDraft::class)->handle($ticket, $parent, 'Second', null, draft: $draft);
+
+    expect($updated)->toBe($draft)
+        ->and($draft->status)->toBe(MessageStatus::Draft)
+        ->and($draft->content->text)->toBe('Second');
+});

@@ -268,3 +268,13 @@ it('threads consecutive team replies through the previous outbound message', fun
         ->and($secondReply->content->full_html)->toContain('support-quoted-parent')
         ->and($secondReply->content->full_html)->toContain('First answer');
 });
+
+it('leaves a failed send unmarked for retry when retrying is disabled', function () {
+    Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('smtp down'));
+
+    $ticket = SupportTickets::ticket(SupportTickets::inbox());
+    $draft = app(UpsertTicketDraft::class)->handle($ticket, SupportTickets::message($ticket), 'Hello Jane', null);
+
+    expect(fn () => app(SendDraftReply::class)->handle($draft, retryOnFailure: false))->toThrow(RuntimeException::class, 'smtp down')
+        ->and($draft->fresh()->status)->toBe(MessageStatus::Sending);
+});

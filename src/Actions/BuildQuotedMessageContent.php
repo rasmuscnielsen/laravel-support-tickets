@@ -25,12 +25,9 @@ class BuildQuotedMessageContent
     protected function html(?Message $parentMessage): ?string
     {
         $html = $this->parentFullHtml($parentMessage);
-
-        if ($html === null) {
-            return null;
-        }
-
-        $body = trim(HtmlSanitizer::sanitize($this->extractHtmlBody->handle($html)));
+        $body = trim($html === null
+            ? nl2br(e((string) $this->parentFullText($parentMessage)))
+            : HtmlSanitizer::sanitize($this->extractHtmlBody->handle($html)));
 
         if ($body === '') {
             return null;
