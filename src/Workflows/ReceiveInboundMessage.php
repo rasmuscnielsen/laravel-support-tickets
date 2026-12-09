@@ -12,6 +12,7 @@ use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageDirection;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageParseStatus;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageStatus;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageType;
+use Rasmuscnielsen\LaravelSupportTickets\Enums\SenderAuthentication;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketEventType;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketPriority;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\TicketStatus;
@@ -21,6 +22,7 @@ use Rasmuscnielsen\LaravelSupportTickets\Models\Inbox;
 use Rasmuscnielsen\LaravelSupportTickets\Models\Message;
 use Rasmuscnielsen\LaravelSupportTickets\Models\Ticket;
 use Rasmuscnielsen\LaravelSupportTickets\Support\InboxConfiguration;
+use Rasmuscnielsen\LaravelSupportTickets\Support\MailAddresses;
 use Rasmuscnielsen\LaravelSupportTickets\Support\MessageIds;
 use Rasmuscnielsen\LaravelSupportTickets\Support\Utf8;
 
@@ -175,9 +177,11 @@ class ReceiveInboundMessage
             ->map(fn (string $address) => mb_strtolower($address))
             ->first();
 
-        return in_array($from, $inbox->senderAddresses(), true)
-            ? MessageDirection::Outbound
-            : MessageDirection::Inbound;
+        // Mail claiming to be from one of our own addresses must not fail authentication to count as ours.
+        $isOwnAddress = in_array($from, $inbox->senderAddresses(), true)
+            && SenderAuthentication::fromRawMime($inboxMessage['mail_raw_mime'] ?? null, $from) !== SenderAuthentication::Fail;
+
+        return $isOwnAddress ? MessageDirection::Outbound : MessageDirection::Inbound;
     }
 
     protected function addresses(mixed $addresses): array
@@ -191,16 +195,12 @@ class ReceiveInboundMessage
         }
 
         return collect(Arr::wrap($addresses))
-            ->map(function (mixed $address) {
-                if (is_string($address)) {
-                    return ['address' => trim($address)];
-                }
-
-                return [
+            ->map(fn (mixed $address) => MailAddresses::repair(is_string($address)
+                ? ['address' => trim($address)]
+                : [
                     'address' => $address['address'] ?? $address['email'] ?? null,
                     'name' => $address['name'] ?? null,
-                ];
-            })
+                ]))
             ->filter(fn (array $address) => filled($address['address']))
             ->values()
             ->all();

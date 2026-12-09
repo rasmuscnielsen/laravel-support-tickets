@@ -4,10 +4,16 @@ use DirectoryTree\ImapEngine\Enums\ImapFlag;
 use DirectoryTree\ImapEngine\Laravel\Facades\Imap;
 use DirectoryTree\ImapEngine\Testing\FakeFolder;
 use DirectoryTree\ImapEngine\Testing\FakeMessage;
+use Illuminate\Support\Facades\Mail;
+use Rasmuscnielsen\LaravelSupportTickets\Actions\UpsertTicketDraft;
+use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageStatus;
+use Rasmuscnielsen\LaravelSupportTickets\Enums\SenderAuthentication;
 use Rasmuscnielsen\LaravelSupportTickets\Jobs\SyncInboxMessages;
 use Rasmuscnielsen\LaravelSupportTickets\Models\Inbox;
 use Rasmuscnielsen\LaravelSupportTickets\Models\Message;
 use Rasmuscnielsen\LaravelSupportTickets\Workflows\ReceiveInboundMessage;
+use Rasmuscnielsen\LaravelSupportTickets\Workflows\SendDraftReply;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Tests\Fixtures\SupportTicketFixtures as SupportTickets;
 
 beforeEach(function () {
@@ -195,3 +201,59 @@ it('skips the configured drafts folder', function () {
     expect($inbox->fresh()->sync_cursor)->toBe('40')
         ->and(Message::query()->where('mail_message_id', '<folder-draft@example.com>')->exists())->toBeFalse();
 });
+
+function syncImapEmailFrom(string $from): Message
+{
+    Imap::fake('default', folders: [
+        new FakeFolder('INBOX', messages: [
+            new FakeMessage(50, contents: implode("\r\n", [
+                'Authentication-Results: mx.google.com; dmarc=fail header.from=example.test',
+                "From: {$from}",
+                'To: support@example.com',
+                'Subject: My order',
+                'Message-ID: <encoded-from@example.test>',
+                'Date: Sat, 9 May 2026 10:00:00 +0000',
+                'Content-Type: text/plain; charset=utf-8',
+                '',
+                'Hi, where is my order?',
+            ])),
+        ]),
+    ]);
+
+    (new SyncInboxMessages(SupportTickets::inbox()))->handle(app(ReceiveInboundMessage::class));
+
+    return Message::query()->where('mail_message_id', '<encoded-from@example.test>')->firstOrFail();
+}
+
+it('imports an encoded From mailbox as a decoded requester that replies can be sent to', function (string $from) {
+    $message = syncImapEmailFrom($from);
+    $draft = app(UpsertTicketDraft::class)->handle($message->ticket, $message, 'Hi Sofie', null);
+    app(SendDraftReply::class)->handle($draft);
+
+    $sent = Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+
+    expect($message->mail_from)->toEqual([['address' => 'sofie@example.test', 'name' => 'Sofie Sørensen']])
+        ->and($message->ticket->only('requester_email', 'requester_name'))->toBe(['requester_email' => 'sofie@example.test', 'requester_name' => 'Sofie Sørensen'])
+        ->and($draft->mail_to)->toEqual([['address' => 'sofie@example.test', 'name' => 'Sofie Sørensen']])
+        ->and(array_map(fn ($address) => $address->getAddress(), $sent->getTo()))->toBe(['sofie@example.test'])
+        ->and($draft->fresh()->status)->toBe(MessageStatus::Sent)
+        ->and($message->senderAuthentication())->toBe(SenderAuthentication::Fail);
+})->with([
+    'whole mailbox encoded' => '=?UTF-8?Q?"Sofie_S=C3=B8rensen"_<sofie@example.test>?=',
+    'only display name encoded' => '=?UTF-8?Q?Sofie_S=C3=B8rensen?= <sofie@example.test>',
+]);
+
+it('keeps an ambiguous or invalid encoded From mailbox unchanged so a reply cannot pick an address', function (string $from) {
+    $message = syncImapEmailFrom($from);
+    $draft = app(UpsertTicketDraft::class)->handle($message->ticket, $message, 'Hi', null);
+
+    expect(fn () => app(SendDraftReply::class)->handle($draft))->toThrow(RfcComplianceException::class);
+
+    expect($message->mail_from)->toEqual([['address' => $from, 'name' => '']])
+        ->and($message->ticket->requester_email)->toBe($from)
+        ->and($draft->fresh()->status)->toBe(MessageStatus::FailedSending)
+        ->and(Mail::mailer('array')->getSymfonyTransport()->messages())->toBeEmpty();
+})->with([
+    'two mailboxes' => '=?UTF-8?Q?"Sofie"_<sofie@example.test>,_"Mads"_<mads@example.test>?=',
+    'invalid address' => '=?UTF-8?Q?"Sofie"_<sofie_at_example.test>?=',
+]);

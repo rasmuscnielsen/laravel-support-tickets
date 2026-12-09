@@ -14,7 +14,14 @@ use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageDirection;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageParseStatus;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageStatus;
 use Rasmuscnielsen\LaravelSupportTickets\Enums\MessageType;
+use Rasmuscnielsen\LaravelSupportTickets\Enums\SenderAuthentication;
 
+/**
+ * @property ?MessageStatus $status
+ * @property ?array $mail_from
+ * @property ?array $mail_to
+ * @property ?string $mail_raw_mime
+ */
 class Message extends Model
 {
     use Concerns\UsesSupportTicketsConnection;
@@ -139,6 +146,11 @@ class Message extends Model
     public function firstFromAddress(): ?string
     {
         return $this->firstAddressFrom($this->mail_from);
+    }
+
+    public function senderAuthentication(): SenderAuthentication
+    {
+        return SenderAuthentication::fromRawMime($this->mail_raw_mime, $this->firstFromAddress());
     }
 
     public function firstToAddress(): ?string
